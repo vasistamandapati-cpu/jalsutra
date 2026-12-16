@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JalSutra — Intelligent Irrigation Planning & Water Conservation</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28" fill="none">
+            <path d="M16 3C16 3 7 13.5 7 20a9 9 0 0 0 18 0C25 13.5 16 3 16 3Z" fill="currentColor" opacity="0.2"/>
+            <path d="M16 4C16 4 8 13.6 8 19.8a8 8 0 0 0 16 0C24 13.6 16 4 16 4Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M12.5 20.5c1.5-2.5 4.5-3.5 6.5-5.5-.5 3.5-2 6-5.5 6.5" stroke="#16a34a" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>JalSutra <span class="badge-mvp">PS-AG02</span></h1>
+          <p class="subtitle">Intelligent Irrigation Planning &amp; Water Conservation</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="disclaimer-pill" title="Rule-based indicative planner; no sensors or IoT required">
+          <span class="dot-indicative"></span>
+          <span>Indicative Rule-Based Estimates • No Sensors / IoT</span>
+        </div>
+        <button id="btnPrintReport" class="btn btn-outline btn-sm" type="button">Print / Save PDF</button>
+      </div>
+    </div>
+
+    <nav class="tab-nav" aria-label="Primary Views">
+      <button class="tab-btn active" data-tab="planner" type="button">1. Planner &amp; Schedule</button>
+      <button class="tab-btn" data-tab="comparison" type="button">2. Water Comparison</button>
+      <button class="tab-btn" data-tab="conservation" type="button">3. Conservation &amp; Reminders</button>
+      <button class="tab-btn" data-tab="reference" type="button">4. Reference Rules &amp; Data</button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <!-- Persistent Disclaimer Banner -->
+    <div class="advisory-banner" role="note">
+      <strong>Indicative Planning Tool:</strong> Calculations use FAO-56 crop coefficients, USDA-NRCS soil available water ranges, and USDA-SCS effective rainfall rules. Estimates are indicative planning aids and <em>not</em> definitive local agronomic advice.
+    </div>
+
+    <!-- TAB 1: PLANNER & SCHEDULE -->
+    <section id="tab-planner" class="tab-panel active">
+      <div class="planner-grid">
+        <!-- Left Configuration Sidebar -->
+        <aside class="config-panel card">
+          <div class="card-header">
+            <h2>Field &amp; Crop Parameters</h2>
+            <button id="btnResetDefaults" class="btn-link" type="button">Reset Defaults</button>
+          </div>
+
+          <form id="plannerForm" class="config-form">
+            <!-- Section A: Crop & Farm -->
+            <fieldset class="form-group-box">
+              <legend>Crop &amp; Farm Size</legend>
+
+              <label class="field">
+                <span>Crop Type</span>
+                <select id="cropId" name="cropId"></select>
+              </label>
+
+              <div class="field-row">
+                <label class="field">
+                  <span>Farm Size</span>
+                  <input id="farmSize" name="farmSize" type="number" min="0.05" max="5000" step="0.1" value="2.0" />
+                </label>
+                <label class="field">
+                  <span>Unit</span>
+                  <select id="areaUnit" name="areaUnit"></select>
+                </label>
+              </div>
+
+              <label class="field">
+                <span>Irrigation Method</span>
+                <select id="methodId" name="methodId"></select>
+              </label>
+            </fieldset>
+
+            <!-- Section B: Soil Characteristics -->
+            <fieldset class="form-group-box">
+              <legend>Soil Characteristics</legend>
+
+              <label class="field">
+                <span>Soil Texture Class</span>
+                <select id="soilId" name="soilId"></select>
+              </label>
+
+              <div class="field-row">
+                <label class="field">
+                  <span>Organic Matter</span>
+                  <select id="organicMatterId" name="organicMatterId"></select>
+                </label>
+                <label class="field">
+                  <span>Rooting Depth</span>
+                  <select id="soilDepthMode" name="soilDepthMode">
+                    <option value="standard" selected>Standard (Crop Max)</option>
+                    <option value="shallow">Shallow / Hardpan (0.5 m)</option>
+                    <option value="deep">Deep Unrestricted (+15%)</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="field">
+                <span>Initial Moisture Deficit (% of RAW depleted at start): <strong id="initDepletionLabel">25%</strong></span>
+                <input id="initialDepletionPct" name="initialDepletionPct" type="range" min="0" max="90" step="5" value="25" />
+              </label>
+            </fieldset>
+
+            <!-- Section C: Cultivation Stage & Climate -->
+            <fieldset class="form-group-box">
+              <legend>Cultivation Stage &amp; Climate</legend>
+
+              <div class="segmented-control" role="group" aria-label="Stage input mode">
+                <button type="button" class="seg-btn active" data-stage-mode="stage">By Growth Stage</button>
+                <button type="button" class="seg-btn" data-stage-mode="das">By Days After Sowing</button>
+              </div>
+
+              <div id="stageSelectWrap">
+                <label class="field">
+                  <span>Current Growth Stage</span>
+                  <select id="stageId" name="stageId"></select>
+                </label>
+              </div>
+
+              <div id="dasInputWrap" class="hidden">
+                <label class="field">
+                  <span>Days After Sowing (DAS)</span>
+                  <input id="das" name="das" type="number" min="1" max="340" value="45" />
+                </label>
+              </div>
+
+              <div class="field-row">
+                <label class="field">
+                  <span>Climate Zone</span>
+                  <select id="climateZoneId" name="climateZoneId"></select>
+                </label>
+                <label class="field">
+                  <span>Planning Window</span>
+                  <select id="horizonDays" name="horizonDays">
+                    <option value="7">7 Days</option>
+                    <option value="14" selected>14 Days</option>
+                    <option value="30">30 Days</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="field">
+                <span>Reference ET<sub>o</sub> (mm/day): <strong id="etoLabel">4.5</strong></span>
+                <input id="etoMmDay" name="etoMmDay" type="range" min="2.0" max="9.0" step="0.1" value="4.5" />
+              </label>
+
+              <label class="field">
+                <span>Plan Start Date</span>
+                <input id="startDate" name="startDate" type="date" />
+              </label>
+            </fieldset>
+
+            <!-- Section D: Rainfall & Weather Integration -->
+            <fieldset class="form-group-box">
+              <legend>Rainfall Pattern &amp; Weather</legend>
+
+              <label class="field">
+                <span>Rainfall Source</span>
+                <select id="rainMode" name="rainMode">
+                  <option value="sample" selected>Sample Rainfall Scenario</option>
+                  <option value="total">Enter Total Expected Rainfall (mm)</option>
+                  <option value="daily">Custom Day-by-Day Rainfall</option>
+                  <option value="weather">Live Weather Forecast (Open-Meteo)</option>
+                </select>
+              </label>
+
+              <div id="rainSampleWrap">
+                <label class="field">
+                  <span>Sample Dataset</span>
+                  <select id="rainScenarioId" name="rainScenarioId"></select>
+                </label>
+                <p id="rainScenarioDesc" class="helper-text"></p>
+              </div>
+
+              <div id="rainTotalWrap" class="hidden">
+                <label class="field">
+                  <span>Total Expected Rainfall Over Window (mm)</span>
+                  <input id="totalRainMm" name="totalRainMm" type="number" min="0" max="600" step="1" value="25" />
+                </label>
+              </div>
+
+              <div id="rainDailyWrap" class="hidden">
+                <p class="helper-text">Adjust daily rainfall (mm) for each day in the window:</p>
+                <div id="dailyRainInputs" class="daily-rain-grid"></div>
+              </div>
+
+              <div id="rainWeatherWrap" class="hidden">
+                <label class="field">
+                  <span>Agricultural Region Preset</span>
+                  <select id="weatherRegionId"></select>
+                </label>
+                <div class="field-row">
+                  <label class="field">
+                    <span>Latitude</span>
+                    <input id="weatherLat" type="number" step="0.01" value="18.52" />
+                  </label>
+                  <label class="field">
+                    <span>Longitude</span>
+                    <input id="weatherLon" type="number" step="0.01" value="73.86" />
+                  </label>
+                </div>
+                <button id="btnFetchWeather" type="button" class="btn btn-secondary btn-full">
+                  Fetch Live 14-Day Forecast
+                </button>
+                <p id="weatherStatus" class="helper-text">Uses Open-Meteo open forecast API when online; sample datasets always available offline.</p>
+              </div>
+            </fieldset>
+          </form>
+        </aside>
+
+        <!-- Right Results Dashboard -->
+        <div class="results-panel">
+          <!-- KPI Row -->
+          <div class="kpi-grid">
+            <article class="kpi-card kpi-water">
+              <span class="kpi-label">Planned Gross Water</span>
+              <strong id="kpiPlannedGross" class="kpi-value">—</strong>
+              <span id="kpiPlannedVolume" class="kpi-sub">—</span>
+            </article>
+            <article class="kpi-card kpi-events">
+              <span class="kpi-label">Irrigation Events</span>
+              <strong id="kpiEventsCount" class="kpi-value">—</strong>
+              <span id="kpiNextEvent" class="kpi-sub">—</span>
+            </article>
+            <article class="kpi-card kpi-rain">
+              <span class="kpi-label">Effective Rain Retained</span>
+              <strong id="kpiEffRain" class="kpi-value">—</strong>
+              <span id="kpiRainShare" class="kpi-sub">—</span>
+            </article>
+            <article class="kpi-card kpi-savings">
+              <span class="kpi-label">Saved vs. Conventional</span>
+              <strong id="kpiSavedPct" class="kpi-value">—</strong>
+              <span id="kpiSavedVol" class="kpi-sub">—</span>
+            </article>
+          </div>
+
+          <!-- Agronomic Context Strip -->
+          <div class="card context-strip" id="contextStrip"></div>
+
+          <!-- Soil Moisture & Irrigation Timeline Chart -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h3>Root-Zone Water Balance &amp; Irrigation Timeline</h3>
+                <p class="card-sub">Tracks daily depletion vs. Readily Available Water (RAW) threshold, rainfall, and scheduled irrigations.</p>
+              </div>
+              <div class="chart-legend">
+                <span class="legend-item"><i class="swatch swatch-depletion"></i>Depletion (% RAW)</span>
+                <span class="legend-item"><i class="swatch swatch-rain"></i>Rainfall (mm)</span>
+                <span class="legend-item"><i class="swatch swatch-irr"></i>Irrigation (mm)</span>
+              </div>
+            </div>
+            <div id="timelineChartWrap" class="chart-container"></div>
+          </section>
+
+          <!-- Day-by-Day Indicative Schedule Table -->
+          <section class="card">
+            <div class="card-header">
+              <div>
+                <h3>Indicative Day-by-Day Irrigation Schedule</h3>
+                <p class="card-sub">Rule-based schedule aligned to crop stage, soil capacity, and effective rainfall.</p>
+              </div>
+              <div class="btn-group">
+                <button id="btnExportCsv" class="btn btn-outline btn-sm" type="button">Export CSV</button>
+                <button id="btnGoReminders" class="btn btn-primary btn-sm" type="button">Reminders &amp; .ICS</button>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table" id="scheduleTable">
+                <thead>
+                  <tr>
+                    <th>Day</th>
+                    <th>Date</th>
+                    <th>Stage (K<sub>c</sub>)</th>
+                    <th>ET<sub>c</sub> (mm)</th>
+                    <th>Rain / P<sub>eff</sub> (mm)</th>
+                    <th>Net / Gross (mm)</th>
+                    <th>Volume (m³ / L)</th>
+                    <th>Pump (hrs)</th>
+                    <th>Indicative Action</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: WATER COMPARISON -->
+    <section id="tab-comparison" class="tab-panel">
+      <div class="comparison-top-grid">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>Conventional Fixed Schedule Assumptions</h3>
+              <p class="card-sub">Adjust conventional farmer practice to compare against your rule-based schedule.</p>
+            </div>
+          </div>
+          <div class="field-row">
+            <label class="field">
+              <span>Conventional Interval (days): <strong id="convIntervalLabel">7</strong></span>
+              <input id="convIntervalDays" type="range" min="2" max="15" step="1" value="7" />
+            </label>
+            <label class="field">
+              <span>Conventional Flood Depth (mm): <strong id="convDepthLabel">55</strong></span>
+              <input id="convDepthMm" type="range" min="25" max="100" step="5" value="55" />
+            </label>
+          </div>
+          <div id="comparisonHeadlineCards" class="mini-kpi-grid"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>Cumulative Water Use: Conventional vs. Planned</h3>
+              <p class="card-sub">Total gross irrigation water applied (mm) over the planning horizon.</p>
+            </div>
+          </div>
+          <div id="cumulativeChartWrap" class="chart-container"></div>
+        </section>
+      </div>
+
+      <div class="comparison-bottom-grid">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>Irrigation Method Efficiency Comparison</h3>
+              <p class="card-sub">Same net crop water requirement delivered under different irrigation systems.</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="methodCompareTable">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Efficiency</th>
+                  <th>Gross (mm)</th>
+                  <th>Volume (m³)</th>
+                  <th>Energy (kWh)</th>
+                  <th>Est. Cost</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>Soil Texture Water-Holding Comparison</h3>
+              <p class="card-sub">How soil type alters Readily Available Water (RAW) and typical irrigation interval for your crop.</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="soilCompareTable">
+              <thead>
+                <tr>
+                  <th>Soil Texture</th>
+                  <th>AWC (mm/m)</th>
+                  <th>RAW (mm)</th>
+                  <th>Indicative Interval</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3>Multi-Crop Water Demand Comparison</h3>
+            <p class="card-sub">Compare estimated gross water demand across crops under your current farm size, soil, rainfall, and method.</p>
+          </div>
+        </div>
+        <div id="multiCropBars" class="bar-compare-list"></div>
+      </section>
+    </section>
+
+    <!-- TAB 3: CONSERVATION & REMINDERS -->
+    <section id="tab-conservation" class="tab-panel">
+      <div class="conservation-grid">
+        <!-- Conservation & Pump Cost Summary -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>Water, Energy &amp; Cost Conservation Summary</h3>
+              <p class="card-sub">Quantifies potential savings from replacing fixed-calendar flooding with rule-based scheduling.</p>
+            </div>
+          </div>
+
+          <div class="pump-config-grid">
+            <label class="field">
+              <span>Pump Flow (L/min)</span>
+              <input id="pumpFlowLpm" type="number" min="20" max="5000" step="10" value="300" />
+            </label>
+            <label class="field">
+              <span>Pump Power (kW)</span>
+              <input id="pumpPowerKw" type="number" min="0.5" max="50" step="0.1" value="3.7" />
+            </label>
+            <label class="field">
+              <span>Energy Cost / kWh</span>
+              <input id="energyCostPerKwh" type="number" min="0" max="100" step="0.5" value="6.5" />
+            </label>
+            <label class="field">
+              <span>Currency</span>
+              <select id="currency">
+                <option value="₹" selected>₹ (INR)</option>
+                <option value="$">$ (USD)</option>
+                <option value="€">€ (EUR)</option>
+                <option value="KES ">KES</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="conservationSummaryCards" class="mini-kpi-grid"></div>
+
+          <h4 class="section-subhead">Tailored Water Conservation Recommendations</h4>
+          <ul id="recommendationsList" class="rec-list"></ul>
+        </section>
+
+        <!-- Irrigation Reminders Center -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>Irrigation Reminders &amp; Farmer Alerts</h3>
+              <p class="card-sub">Export calendar reminders (.ics), copy SMS/WhatsApp alerts, or save local browser alerts.</p>
+            </div>
+          </div>
+
+          <div class="reminder-actions">
+            <button id="btnDownloadIcs" class="btn btn-primary" type="button">Download Calendar (.ics)</button>
+            <button id="btnCopySms" class="btn btn-secondary" type="button">Copy SMS / WhatsApp Summary</button>
+            <button id="btnTestNotify" class="btn btn-outline" type="button">Preview Browser Alert</button>
+          </div>
+          <p id="reminderFeedback" class="helper-text" aria-live="polite"></p>
+
+          <h4 class="section-subhead">Upcoming Scheduled Irrigation Reminders</h4>
+          <div id="remindersList" class="reminders-stack"></div>
+
+          <h4 class="section-subhead">Ready-to-Send SMS / WhatsApp Message</h4>
+          <textarea id="smsPreview" class="sms-box" rows="6" readonly></textarea>
+        </section>
+      </div>
+    </section>
+
+    <!-- TAB 4: REFERENCE RULES & DATASETS -->
+    <section id="tab-reference" class="tab-panel">
+      <div class="reference-grid">
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>FAO-56 Indicative Crop Reference Parameters</h3>
+              <p class="card-sub">Single crop coefficients (K<sub>c</sub>), stage durations, rooting depths, and depletion fractions (p).</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="refCropsTable">
+              <thead>
+                <tr>
+                  <th>Crop</th>
+                  <th>K<sub>c ini</sub></th>
+                  <th>K<sub>c mid</sub></th>
+                  <th>K<sub>c end</sub></th>
+                  <th>Stages (days)</th>
+                  <th>Max Root (m)</th>
+                  <th>Depletion p</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>USDA-NRCS / FAO Soil Available Water Capacity (AWC)</h3>
+              <p class="card-sub">Indicative plant-available moisture held between Field Capacity and Permanent Wilting Point.</p>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="refSoilsTable">
+              <thead>
+                <tr>
+                  <th>Soil Texture</th>
+                  <th>Typical AWC (mm/m)</th>
+                  <th>Range (mm/m)</th>
+                  <th>Infiltration</th>
+                  <th>Guidance</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="formula-box">
+            <h4>Core Reference Formulas Used</h4>
+            <ul>
+              <li><strong>Crop Evapotranspiration:</strong> <code>ET<sub>c</sub> = ET<sub>o</sub> &times; K<sub>c</sub></code> (linearly interpolated across growth stages).</li>
+              <li><strong>Total &amp; Readily Available Water:</strong> <code>TAW = AWC &times; Z<sub>r</sub></code>, <code>RAW = TAW &times; p<sub>adj</sub></code> where <code>p<sub>adj</sub> = p + 0.04(5 - ET<sub>c</sub>)</code>.</li>
+              <li><strong>USDA-SCS Effective Rainfall (Period Benchmark):</strong> For <code>P &le; 250 mm</code>, <code>P<sub>eff</sub> = P(125 - 0.2P)/125</code>; for <code>P &gt; 250 mm</code>, <code>P<sub>eff</sub> = 0.1P + 125</code>.</li>
+              <li><strong>Gross Irrigation Requirement:</strong> <code>Gross = Net / E<sub>a</sub></code> (where <code>E<sub>a</sub></code> is application efficiency: Flood 60%, Furrow 70%, Sprinkler 78%, Drip 90%).</li>
+            </ul>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="footer-inner">
+      <div class="footer-grid">
+        <div class="footer-col footer-brand">
+          <div class="footer-logo-row">
+            <span class="footer-badge">JalSutra • PS-AG02</span>
+            <span class="footer-tag">AgriTech &amp; Sustainable Agriculture</span>
+          </div>
+          <p class="footer-desc">
+            Intelligent irrigation planning and water conservation software helping farmers shift from fixed-calendar flooding to stage-, soil-, and rainfall-aware schedules.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h4>Quick Navigation</h4>
+          <ul class="footer-links">
+            <li><button type="button" class="footer-nav-btn" data-tab-jump="planner">1. Planner &amp; Schedule</button></li>
+            <li><button type="button" class="footer-nav-btn" data-tab-jump="comparison">2. Water Comparison</button></li>
+            <li><button type="button" class="footer-nav-btn" data-tab-jump="conservation">3. Conservation &amp; Reminders</button></li>
+            <li><button type="button" class="footer-nav-btn" data-tab-jump="reference">4. Reference Rules &amp; Data</button></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4>Reference Methodology</h4>
+          <ul class="footer-meta-list">
+            <li><strong>Crop Demand:</strong> FAO-56 single K<sub>c</sub> &amp; depletion (p)</li>
+            <li><strong>Soil Storage:</strong> USDA-NRCS AWC, TAW &amp; RAW</li>
+            <li><strong>Rainfall:</strong> USDA-SCS effective precipitation</li>
+            <li><strong>Weather:</strong> Open-Meteo API + offline samples</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>No sensors or IoT hardware required • Pure client-side rule engine</span>
+        <span><strong>Disclaimer:</strong> Planning estimates are indicative, not definitive local agronomic advice.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="data/referenceData.js"></script>
+  <script src="engine/irrigationEngine.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
