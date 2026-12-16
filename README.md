@@ -1,6 +1,6 @@
 # JalSutra — Intelligent Irrigation Planning & Water Conservation (PS-AG02)
 
-A zero-dependency, offline-ready AgriTech web application that helps farmers replace fixed-calendar irrigation with indicative, rule-based schedules tailored to crop growth stage, soil water-holding capacity, irrigation method efficiency, and rainfall patterns.
+A zero-dependency, offline-ready AgriTech web application that helps farmers replace fixed-calendar irrigation with ``indicative, rule-based schedules tailored to crop growth stage, soil water-holding capacity, irrigation method efficiency, and rainfall patterns.
 
 > **Disclaimer:** No sensors or IoT hardware are used. All schedules and conservation estimates are indicative planning aids derived from FAO-56 / USDA-NRCS reference rules and sample or forecast rainfall data—not definitive local agronomic advice.
 
@@ -20,3 +20,6 @@ A zero-dependency, offline-ready AgriTech web application that helps farmers rep
 ## Running Locally
 
 Open `index.html` directly in any modern browser (`Edge`, `Chrome`, `Firefox`), or run the automated engine tests by opening `tests/test_runner.html`.
+## 🚀 Live Application
+
+[Click here to Open JalSutra](https://6b2255ee057585248761e39b--idyllic-otter-3b1e1f.netlify.app/)
